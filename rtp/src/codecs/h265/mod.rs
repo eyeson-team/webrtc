@@ -156,32 +156,13 @@ impl HevcPayloader {
             |S|E|  fu_type  |
             +---------------+
             */
-            if nalu_type == UnitType::IDR {
-                if is_first {
-                    out.put_u8(FU_HDR_IDR_S);
-                } else if is_last {
-                    out.put_u8(FU_HDR_IDR_E);
-                } else {
-                    out.put_u8(FU_HDR_IDR_M);
-                }
-            } else if nalu_type == UnitType::PFR {
-                if is_first {
-                    out.put_u8(FU_HDR_P_S);
-                } else if is_last {
-                    out.put_u8(FU_HDR_P_E);
-                } else {
-                    out.put_u8(FU_HDR_P_M);
-                }
-            } else if nalu_type == UnitType::BFR {
-                if is_first {
-                    out.put_u8(FU_HDR_B_S);
-                } else if is_last {
-                    out.put_u8(FU_HDR_B_E);
-                } else {
-                    out.put_u8(FU_HDR_B_M);
-                }
-            }
-
+            // Construct FU header byte: [S:1][E:1][NAL_type:6]
+            let s_bit = if is_first { 0x80 } else { 0x00 };
+            let e_bit = if is_last { 0x40 } else { 0x00 };
+            let fu_header = s_bit | e_bit | payload_nalu_type;
+            out.put_u8(fu_header);
+            
+            
             out.extend_from_slice(
                 &nalu_data
                     [nalu_data_index as usize..(nalu_data_index + current_fragment_size) as usize],
